@@ -83,14 +83,18 @@ export class HeroBook {
   setFlip(p) {
     const vis = p > 0 && p < 1; this.F.visible = this.K.visible = vis; this.shade(vis ? p : 0); if (!vis) return;
     const pos = this.F.geometry.attributes.position, col = this.F.geometry.attributes.color, h = PHEI / 2, ds = PWID / FL, lag = .55, sm = v => v * v * (3 - 2 * v);
+    // rest shape on each side, so the leaf starts and lands exactly on the page it becomes
+    const tl = Math.max(.0015, this.tl), w1 = sm(p), w0 = 1 - w1, live = Math.min(1, Math.sin(p * Math.PI) * 2.2), e0 = [0, this.z(0, this.tr)], e1 = [0, this.z(0, tl)];
     const g = (t, u) => (this.z(Math.min(1, u + .02), t) - this.z(u, t)) / (.02 * PWID);
     let x = 0, z = B + THREE.MathUtils.lerp(this.z(0, this.tr), this.z(0, Math.max(.0015, this.tl)), p) + .0015;
     for (let i = 0; i <= FL; i++) {
       const u = i / FL, lp = sm(Math.min(1, Math.max(0, p * (1 + lag) - lag * (1 - u)))), a = THREE.MathUtils.lerp(Math.atan(g(this.tr, u)), Math.PI - Math.atan(g(Math.max(.0015, this.tl), u)), lp);
       if (i) { x += Math.cos(a) * ds; z += Math.sin(a) * ds; }
-      const floor = B + this.z(Math.min(1, Math.abs(x) / PWID), x > 0 ? this.tr : Math.max(.0015, this.tl)) + .002, zz = Math.max(z, floor);
-      pos.setXYZ(i * 2, x, -h, zz); pos.setXYZ(i * 2 + 1, x, h, zz);
-      const v = (.72 + .28 * Math.abs(Math.cos(a * .92 + .12))) * (1 - .45 * Math.exp(-u * 15)); col.setXYZ(i * 2, v, v, v); col.setXYZ(i * 2 + 1, v, v, v);
+      if (i) { const uu = u, b0 = Math.atan(g(this.tr, uu)), b1 = Math.PI - Math.atan(g(tl, uu)); e0[0] += Math.cos(b0) * ds; e0[1] += Math.sin(b0) * ds; e1[0] += Math.cos(b1) * ds; e1[1] += Math.sin(b1) * ds; }
+      const X = x + (u * PWID - e0[0]) * w0 + (-u * PWID - e1[0]) * w1, Z = z + (this.z(u, this.tr) - e0[1]) * w0 + (this.z(u, tl) - e1[1]) * w1;
+      const floor = B + this.z(Math.min(1, Math.abs(X) / PWID), X > 0 ? this.tr : tl) + .0012, zz = Math.max(Z, floor);
+      pos.setXYZ(i * 2, X, -h, zz); pos.setXYZ(i * 2 + 1, X, h, zz);
+      const v = THREE.MathUtils.lerp(1 - .5 * Math.exp(-u * 15) - .05 * u ** 4, (.72 + .28 * Math.abs(Math.cos(a * .92 + .12))) * (1 - .45 * Math.exp(-u * 15)), live); col.setXYZ(i * 2, v, v, v); col.setXYZ(i * 2 + 1, v, v, v);
     }
     pos.needsUpdate = col.needsUpdate = true; this.K.geometry.attributes.position.needsUpdate = true;
   }

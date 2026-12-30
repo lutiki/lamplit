@@ -17,7 +17,7 @@ python3 build.py
 ```
 Код у `src/`: `main.js` (сцена, полиця, предмети), `covers.js` (обкладинки й кольори книжок), `hero.js` (книжка в руках), `pages.js` (сторінки), `style.css`. `index.html` збирається автоматично, вручну його не правимо.
 
-`tools/check.js` перевіряє все в браузері через Playwright: `node tools/check.js motion`, також `fsort`, `fread`, `every`, `sizes`. Для `fown` потрібен файл `my.epub` у тимчасовій теці. Решта `tools/` готувала тексти книжок.
+`tools/check.js` перевіряє все в браузері через Playwright: `node tools/check.js motion`, також `fsort`, `fread`, `every`, `sizes`. Для `fown` потрібен файл `my.epub` у тимчасовій теці. `tools/motion.js` перевіряє гортання сторінок і світло ліхтаря. Решта `tools/` готувала тексти книжок.
 
 ## Звідки що
 - Тексти: [Project Gutenberg](https://www.gutenberg.org), суспільне надбання у США. В інших країнах правила можуть відрізнятися, для комерційного запуску перевір окремо.

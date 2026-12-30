@@ -50,7 +50,7 @@ function flat() {
 function match(b, q) { return !q || q.split(/\s+/).every(w => `${b.title} ${b.author} ${b.yearText} ${b.cat}`.toLowerCase().includes(w)); }
 
 // ---------- scene ----------
-const small = () => innerWidth < 821 && innerWidth < innerHeight * 1.15;
+const small = () => (innerWidth < 821 && innerWidth < innerHeight * 1.15) || (innerWidth <= 1100 && innerWidth < innerHeight), tablet = () => small() && innerWidth >= 600; // small: one page at a time
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
 const NIGHT = new THREE.Color(0x110c08); renderer.setClearColor(NIGHT, 1);
 const scene = new THREE.Scene(), heroScene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 120);
@@ -61,7 +61,7 @@ const RH = 2.3, TH = .13, DEPTH = 1.38, MAXR = 24, LAMP = 1.92;
 const lampU = { uRow: { value: new Float32Array(MAXR).fill(0) }, uLan: { value: new THREE.Vector4(0, 0, 0, 0) } };
 const PRE = `varying vec3 vWP; uniform float uRow[${MAXR}]; uniform vec4 uLan; uniform float uGlow; uniform float uKind;
 float lampAt(vec3 p){ float y=-p.y/${RH.toFixed(2)}; int i=int(clamp(floor(y),0.,${MAXR - 1}.)); float f=clamp(fract(max(y,0.0001)),0.,1.); float on=uRow[i];
- float fall=mix(1.5,.42,pow(f,.62)); float wall=.3+1.5*fall; float obj=.34+.86*fall;
+ float fall=mix(1.5,.42,pow(f,.62)); float wall=.1+.62*fall; float obj=.34+.86*fall;
  vec3 q=p-uLan.xyz; return on*(uKind>1.5?1.:uKind>.5?wall:obj)+uLan.w/(1.+1.1*dot(q,q)); }`;
 function lit(mat, kind = 0, glow = { value: 1 }) { // light falls from the lamps under each shelf
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, { uRow: lampU.uRow, uLan: lampU.uLan, uGlow: glow, uKind: { value: kind } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvec4 wpq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwpq=instanceMatrix*wpq;\n#endif\nvWP=(modelMatrix*wpq).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PRE).replace('#include <opaque_fragment>', 'outgoingLight*=(.035+lampAt(vWP))*uGlow;\n#include <opaque_fragment>'); };
@@ -121,7 +121,7 @@ const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBas
   props.add(lamp, cr, vase);
 }
 function knock() { if (RM.matches) return; swing = performance.now(); wake(); }
-let lan = 0; function setLantern(v) { lan = v; const k = v * lerp(.45, 1, dim); P.opal.uniforms.v.value = k; lampU.uLan.value.w = k * 1.5; halo.material.color.setScalar(k * (lampsOn ? .55 : 1)); }
+const LOW = .07; let lan = 0, lightId = 0; function setLantern(v) { lan = v; const k = v * lerp(.45, 1, dim); P.opal.uniforms.v.value = k; lampU.uLan.value.w = k * 1.5; halo.material.color.setScalar(k * lerp(1, .55, lampU.uRow.value[0])); }
 
 // ---------- arranging ----------
 const qFront = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.05, 0, 0)), qSpine = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)), qLie = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
@@ -145,7 +145,7 @@ function arrange(list, w, faces, rowsWanted) {
 }
 function makePlan() {
   const list = [...books].sort(SORTS[sort][1]), sm = small(); let w, best, target;
-  if (sm) { w = 5; best = arrange(list, w, Math.round(list.length / 7)); }
+  if (sm) { w = clamp(innerWidth / 112, 5, 8.2); best = arrange(list, w, Math.round(list.length / 7)); }
   else { w = clamp(6.75 * clamp(innerWidth / innerHeight, 1.1, 1.85) * 1.06, 8, 12.4); target = Math.max(3, Math.ceil(list.length / 24 * 12 / w)); for (let f = 18; f >= 0; f--) { best = arrange(list, w, f); if (best.rows.length <= target) break; } }
   const R = Math.max(best.rows.length, 3); const slots = new Map(); plan = { rowBooks: [], props: [] };
   best.rows.forEach((row, r) => {
@@ -185,7 +185,7 @@ function relayout(animate) {
   const pl = makePlan(), changed = pl.rows !== L.rows || Math.abs(pl.w - L.w) > .001 || !cab.children.length; L = { rows: pl.rows, w: pl.w };
   if (changed) buildCabinet(); const now = performance.now();
   for (const b of books) { const s = pl.slots.get(b), from = b.slot && b.mesh && { p: b.mesh.position.clone(), q: b.mesh.quaternion.clone() }; b.slot = s; if (animate && from && !RM.matches && !(b.fly === null && from.p.distanceTo(s.p) < .01)) { const dist = from.p.distanceTo(s.p); b.fly = { ...from, t0: now + (s.p.x + L.w / 2) * 38 + rnd(b.k) * 160, d: 780 + Math.min(460, dist * 55), z: 1 + rnd(b.k + 2) * 1.6 }; } else b.fly = null; }
-  for (const [g, x, y] of plan.props) g.position.set(x, y, -.62); P.lamp.updateMatrixWorld(); lampU.uLan.value.set(P.lamp.position.x, P.lamp.position.y + .5, -.62, lampU.uLan.value.w); halo.position.set(P.lamp.position.x, P.lamp.position.y + .5, -.3); for (let r = 0; r < MAXR; r++) if (r >= L.rows) lampU.uRow.value[r] = 0; else if (awake) lampU.uRow.value[r] = lampsOn ? 1 : .1; paintBulbs(); setPlates(); ribbons(); frame(); domList(); renderer.shadowMap.needsUpdate = true; wake();
+  for (const [g, x, y] of plan.props) g.position.set(x, y, -.62); P.lamp.updateMatrixWorld(); lampU.uLan.value.set(P.lamp.position.x, P.lamp.position.y + .5, -.62, lampU.uLan.value.w); halo.position.set(P.lamp.position.x, P.lamp.position.y + .5, -.3); for (let r = 0; r < MAXR; r++) if (r >= L.rows) lampU.uRow.value[r] = 0; else if (awake) lampU.uRow.value[r] = lampsOn ? 1 : LOW; paintBulbs(); setPlates(); ribbons(); frame(); domList(); renderer.shadowMap.needsUpdate = true; wake();
 }
 function paintBulbs() { if (!bulbs) return; for (let r = L.rows; r < MAXR; r++) lampU.uRow.value[r] = lampU.uRow.value[L.rows - 1]; const c = new THREE.Color(), n = bulbs.userData.per; for (let i = 0; i < bulbs.count; i++) { const v = lampU.uRow.value[i / n | 0] * dim; c.setRGB(.05 + 1.25 * v, .04 + .98 * v, .03 + .66 * v); bulbs.setColorAt(i, c); } bulbs.instanceColor.needsUpdate = true; setLantern(lan); }
 let dim = 1, dimT = 1, lampsOn = true, awake = false;
@@ -222,15 +222,15 @@ function tick(now) {
   const t = mode === 'shelf' && !RM.matches ? ptr : { x: 0, y: 0 }; for (const a of 'xy') { const d = t[a] - par[a]; if (Math.abs(d) > .002) { par[a] += d * .07; busy = true; } }
   cam.position.set(par.x * .55, view.cy + camY + par.y * .22, view.d); cam.lookAt(par.x * .1, view.cy + camY, 0);
   renderer.clear(); if (shelfVisible) renderer.render(scene, cam);
-  if (hero.on) { if (heroStep(now)) busy = true; const e = renderer.toneMapping; renderer.render(quadScene, cam); renderer.clearDepth(); renderer.render(heroScene, cam); }
+  if (hero.on) { if (heroStep(now)) busy = true; const e = renderer.toneMapping; renderer.render(quadScene, cam); renderer.clearDepth(); const one = clip(); renderer.render(heroScene, cam); if (one) renderer.setScissorTest(false); }
   if (busy) wake();
 }
 
 // ---------- the book in hand ----------
 const hero = { on: false, book: new HeroBook(), b: null, yaw: 0, pitch: 0, vy: 0, vp: 0, s: 1, x: 0, y: 0, light: store.get('light', .18) }; heroScene.add(hero.book.group);
-const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: (() => { const c = canvas(256, 256), g = c.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = 44; g.shadowOffsetX = 512; g.fillRect(56 - 512, 56, 144, 144); return texOf(c); })() })); heroScene.add(shadow);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: (() => { const c = canvas(256, 256), g = c.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = 44; g.shadowOffsetX = 512; g.fillRect(56 - 512, 56, 144, 144); return texOf(c); })() })); shadow.renderOrder = 2; shadow.material.depthTest = false;
 const ZH = 3, atZ = () => { const vh = 2 * (view.d - ZH) * Math.tan(cam.fov * Math.PI / 360); return { vh, vw: vh * cam.aspect, px: innerHeight / vh }; };
-function detailPose() { const v = atZ(), sm = small(), cy = view.cy + camY; if (sm) { const s = Math.min(.46 * v.vh, .62 * v.vw / RATIO); return { s, x: 0, y: cy + v.vh * .5 - 58 / v.px - s / 2 }; } const s = Math.min(.68 * v.vh, .3 * v.vw / RATIO); return { s, x: -v.vw * .2, y: cy }; }
+function detailPose() { const v = atZ(), sm = small(), cy = view.cy + camY; if (sm) { const tb = tablet(), s = Math.min((tb ? .55 : .46) * v.vh, .62 * v.vw / RATIO); return { s, x: 0, y: cy + v.vh * .5 - (tb ? 84 : 58) / v.px - s / 2 }; } const s = Math.min(.68 * v.vh, .3 * v.vw / RATIO); return { s, x: -v.vw * .2, y: cy }; }
 function readPose() { const v = atZ(), sm = small(), cy = view.cy + camY, top = 58, bot = 42; const s = Math.min((innerHeight - top - bot) / v.px, (sm ? innerWidth - 14 : innerWidth - 120) / v.px / (RATIO * (sm ? 1 : 2))); return { s, x: sm ? -s * RATIO / 2 : 0, y: cy + (bot - top) / 2 / v.px }; }
 const Q2 = new THREE.Quaternion(), E = new THREE.Euler();
 function heroStep(now) {
@@ -238,9 +238,11 @@ function heroStep(now) {
   if (hero.free && !hero.grab) { for (const [a, v] of [['yaw', 'vy'], ['pitch', 'vp']]) if (Math.abs(hero[v]) > .0004) { hero[a] += hero[v]; hero[v] *= .94; busy = true; } hero.pitch = clamp(hero.pitch, -1.1, 1.1); }
   if (hero.free) { E.set(hero.pitch, hero.yaw, 0, 'XYZ'); g.quaternion.setFromEuler(E); }
   const o = hero.book.open, v = hero.light, sh = 1 - .62 * v * o; heroKey.intensity = 2.7 * sh; heroHemi.intensity = 1.7 * sh; quad.material.uniforms.k.value = lerp(.62, .3, o) * (1 - .5 * v * o);
-  const w = g.scale.x * RATIO * (1 + o); shadow.position.set(g.position.x + g.scale.x * .015, g.position.y - g.scale.x * .035, g.position.z - g.scale.x * (hero.book.th || .1) * .5 - .5 * (1 - o) - .01); shadow.scale.set(w * 1.78, g.scale.x * 1.78, 1); shadow.material.opacity = .62 * hero.shadow * (1 - Math.min(.75, Math.abs(Math.sin(hero.yaw)) * .75) * (1 - o)); return busy;
+  const w = g.scale.x * RATIO * (1 + o); shadow.position.set(g.position.x + g.scale.x * .015, g.position.y - g.scale.x * .035, g.position.z - g.scale.x * (hero.book.th || .1) * .5 - .5 * (1 - o) - .01); shadow.scale.set(w * 1.78, g.scale.x * 1.78, 1); if (small() && hero.win) { shadow.position.x = lerp(shadow.position.x, 0, hero.win); shadow.scale.x = lerp(w, w / (1 + o), hero.win) * 1.78; } shadow.material.opacity = .62 * hero.shadow * (1 - Math.min(.75, Math.abs(Math.sin(hero.yaw)) * .75) * (1 - o)); return busy;
 }
-hero.shadow = 0;
+hero.shadow = 0; hero.win = 0; quadScene.add(shadow);
+// with one page on screen, its neighbour stays out of sight instead of showing a cut strip of text
+function clip() { if (!small() || !hero.win) return false; const half = readPose().s * RATIO * atZ().px / 2, w = innerWidth / 2, h = lerp(w, Math.min(w, half), hero.win); renderer.setScissor(w - h, 0, h * 2, innerHeight); renderer.setScissorTest(true); return true; }
 let token = 0;
 async function pick(b, el) {
   if (mode !== 'shelf' || b.fly) return; mode = 'opening'; hover(null); hero.b = b; hero.from = el; b.mesh.updateWorldMatrix(true, false); const my = ++token;
@@ -265,7 +267,7 @@ async function putBack() {
 }
 
 // ---------- reading ----------
-const rd = { s: 0, doc: null, tex: new Map(), flip: null, side: 1, size: clamp(store.get('size', small() ? 2 : 1), 0, 3), hit: '' };
+const rd = { s: 0, doc: null, tex: new Map(), flip: null, side: 1, size: clamp(store.get('size', innerWidth < 600 ? 2 : 1), 0, 3), hit: '' };
 const last = () => Math.floor(rd.doc.pages.length / 2) + 1, idx = (s, r) => { if (s === 0) return r ? 'title' : 'blank'; const i = 2 * s - 2 + (r ? 1 : 0), n = rd.doc.pages.length; return i < n ? i : i === n ? 'end' : 'blank'; };
 const spreadOf = page => Math.floor(page / 2) + 1;
 function pageTex(i) {
@@ -276,14 +278,16 @@ function pageTex(i) {
 const PHR = .968;
 function dropTex() { const keep = [...rd.tex.values()]; rd.tex.clear(); showSpread(); keep.forEach(t => t.dispose()); }
 const setMap = (m, t) => { if (m.material.map !== t) { const had = !!m.material.map; m.material.map = t; if (!had) m.material.needsUpdate = true; } };
-function showSpread() { const h = hero.book; setMap(h.L, pageTex(idx(rd.s, 0))); setMap(h.R, pageTex(idx(rd.s, 1))); h.frac = rd.s ? clamp((rd.s - .5) / last(), .02, .985) : 0; h.layout(); h.setFlip(0); wake(); }
+const fracOf = s => s ? clamp((s - .5) / last(), .02, .985) : 0;
+function flipTo(f, p) { f.p = p; const h = hero.book; h.frac = lerp(fracOf(f.lo), fracOf(f.hi), p); h.layout(); h.setFlip(p); wake(); }
+function showSpread() { const h = hero.book; setMap(h.L, pageTex(idx(rd.s, 0))); setMap(h.R, pageTex(idx(rd.s, 1))); h.frac = fracOf(rd.s); h.layout(); h.setFlip(0); wake(); }
 async function openBook() {
   if (mode !== 'detail') return; mode = 'opening'; const b = rd.b = hero.b, my = token, g = hero.book.group; $('read').textContent = 'Opening…';
   let blocks; try { blocks = (await docJob).blocks; await document.fonts.load('20px Literata'); rd.blocks = blocks; rd.doc = await paginate(blocks, rd.size, () => my === token); } catch (e) { console.error(e); toast('This book did not open. Try again.'); fillDetail(b); mode = 'detail'; return; } if (!rd.doc) return;
   rd.hit = ''; rd.tex.forEach(t => t.dispose()); rd.tex.clear(); rd.s = 0; rd.side = 1; hero.free = false; const yaw = Math.atan2(Math.sin(hero.yaw), Math.cos(hero.yaw)); $('detail').classList.add('off'); showSpread();
   const p0 = g.position.clone(), s0 = g.scale.x, pit = hero.pitch; $('reader').hidden = false; $('reader').classList.add('off');
   await tween(1250, t => { const m = io(Math.min(1, t * 1.35)), o = io(clamp((t - .22) / .78, 0, 1)), r = readPose(); g.position.set(lerp(p0.x, r.x, m), lerp(p0.y, r.y, m), ZH); g.scale.setScalar(lerp(s0, r.s, m)); E.set(pit * (1 - m), yaw * (1 - m), 0); g.quaternion.setFromEuler(E); hero.yaw = yaw * (1 - m); hero.book.pose(o); }, t => t);
-  $('detail').hidden = true; $('reader').classList.remove('off'); mode = 'read'; buildToc(); footWidth(); const p = place[b.id]; status(); $('reader').focus({ preventScroll: true });
+  $('detail').hidden = true; $('reader').classList.remove('off'); mode = 'read'; if (small()) tween(380, e => { hero.win = e; }, io); else hero.win = 1; buildToc(); footWidth(); const p = place[b.id]; status(); $('reader').focus({ preventScroll: true });
   if (p) { const pg = pageOfBlock(p.b, p.o); await goto(pg); }
 }
 function pageOfBlock(bi, o = 0) { const P = rd.doc.pages; let a = 0; for (let i = 0; i < P.length; i++) { if (P[i].b <= bi) a = i; else break; } if (o) { let f = a; while (f > 0 && P[f].b === bi) f--; if (P[f].b < bi || f === a) a = Math.min(a, f + Math.round(o * Math.max(0, a - f))); } return a; }
@@ -298,22 +302,23 @@ function status() {
 // dir +1 turns forward, -1 back. The leaf follows the pointer while it is held.
 function startFlip(dir, to = rd.s + dir) {
   if (rd.flip) endFlip(rd.flip.want ?? rd.flip.p > .5); if (to < 0 || to > last() || to === rd.s) return null; const h = hero.book, lo = dir > 0 ? rd.s : to, hi = dir > 0 ? to : rd.s;
-  setMap(h.F, pageTex(idx(lo, 1))); setMap(h.K, pageTex(idx(hi, 0))); setMap(h.L, pageTex(idx(lo, 0))); setMap(h.R, pageTex(idx(hi, 1))); rd.flip = { dir, lo, hi, p: dir > 0 ? 0 : 1 }; h.setFlip(rd.flip.p); return rd.flip;
+  setMap(h.F, pageTex(idx(lo, 1))); setMap(h.K, pageTex(idx(hi, 0))); setMap(h.L, pageTex(idx(lo, 0))); setMap(h.R, pageTex(idx(hi, 1))); rd.flip = { dir, lo, hi, p: dir > 0 ? 0 : 1 }; flipTo(rd.flip, clamp(rd.flip.p, .0005, .9995)); return rd.flip;
 }
 function endFlip(left) { const f = rd.flip; if (!f) return; rd.flip = null; f.dead = true; rd.s = left ? f.hi : f.lo; showSpread(); remember(); status(); }
-async function settle(want, d = 720) { const f = rd.flip; if (!f) return; f.want = want; const p0 = f.p, p1 = want ? 1 : 0; await tween(Math.max(180, d * Math.abs(p1 - p0)), e => { if (f.dead) return; f.p = lerp(p0, p1, e); hero.book.setFlip(f.p); }, p0 === 0 || p0 === 1 ? io : out); if (!f.dead) endFlip(want); }
+async function settle(want, d = 720) { const f = rd.flip; if (!f) return; f.want = want; const p0 = f.p, p1 = want ? 1 : 0; await tween(Math.max(180, d * Math.abs(p1 - p0)), e => { if (f.dead) return; if (e >= 1) return endFlip(want); flipTo(f, lerp(p0, p1, e)); }, p0 < .001 || p0 > .999 ? io : out); } // the new page is in place before this frame is drawn
 async function turn(dir) {
   if (mode !== 'read') return; closePanels(); if (small()) { const f = rd.flip; if (f) endFlip(f.want); if (dir > 0 && rd.side === 0) return pan(1); if (dir < 0 && rd.side === 1 && rd.s > 0) return pan(0); if (rd.s + dir < 0 || rd.s + dir > last()) return; const g = startFlip(dir); if (!g) return; const s = dir > 0 ? 0 : 1; rd.side = s; panTo(s, 620); return settle(dir > 0, 620); }
   if (startFlip(dir)) return settle(dir > 0);
 }
-function panTo(side, d = 420) { const g = hero.book.group, x0 = g.position.x; tween(d, e => { const r = readPose(); g.position.x = lerp(x0, side ? r.x : -r.x, e); }, io); }
+let panId = 0; function panTo(side, d = 420) { const g = hero.book.group, x0 = g.position.x, my = ++panId; tween(d, e => { if (my !== panId || mode !== 'read') return; const r = readPose(); g.position.x = lerp(x0, side ? r.x : -r.x, e); }, io); }
 function pan(side) { rd.side = side; panTo(side); remember(); status(); }
 async function goto(page) { const to = spreadOf(page); if (small()) { rd.side = page % 2; panTo(rd.side, 600); } if (to === rd.s) { remember(); return status(); } const d = to > rd.s ? 1 : -1; if (startFlip(d, to)) await settle(d > 0, 900); }
 async function repaginate() { const p = place[rd.b.id], s = rd.s, my = token; if (rd.flip) endFlip(rd.flip.want); const d = await paginate(rd.blocks, rd.size, () => my === token); if (!d) return; rd.doc = d; if (s > 0 && p) { const g = pageOfBlock(p.b, p.o); rd.s = spreadOf(g); if (small()) { rd.side = g % 2; panTo(rd.side, 1); } } dropTex(); buildToc(); status(); }
 async function closeBook() {
   if (mode !== 'read') return; closePanels(); if (rd.flip) endFlip(rd.flip.want); remember(); mode = 'closing'; $('reader').classList.add('off'); const g = hero.book.group, h = hero.book, p0 = g.position.clone(), s0 = g.scale.x, f0 = h.frac;
   h.L.visible = h.bL.visible = false; setMap(h.R, pageTex('title')); h.frac = 0; h.layout(); fillDetail(rd.b); $('detail').hidden = false; $('detail').classList.add('off');
-  await tween(950, t => { if (t > .72) $('detail').classList.remove('off'); const m = io(clamp((t - .12) / .88, 0, 1)), o = 1 - io(Math.min(1, t * 1.2)), d = detailPose(); h.pose(o); g.position.set(lerp(p0.x, d.x, m), lerp(p0.y, d.y, m), ZH); g.scale.setScalar(lerp(s0, d.s, m)); hero.yaw = .42 * m; hero.pitch = .04 * m; E.set(hero.pitch, hero.yaw, 0); g.quaternion.setFromEuler(E); }, t => t);
+  const win0 = hero.win;
+  await tween(950, t => { hero.win = win0 * (1 - Math.min(1, t * 5)); if (t > .72) $('detail').classList.remove('off'); const m = io(clamp((t - .12) / .88, 0, 1)), o = 1 - io(Math.min(1, t * 1.2)), d = detailPose(); h.pose(o); g.position.set(lerp(p0.x, d.x, m), lerp(p0.y, d.y, m), ZH); g.scale.setScalar(lerp(s0, d.s, m)); hero.yaw = .42 * m; hero.pitch = .04 * m; E.set(hero.pitch, hero.yaw, 0); g.quaternion.setFromEuler(E); }, t => t);
   $('reader').hidden = true; hero.free = true; hero.vy = hero.vp = 0; mode = 'detail'; $('read').focus({ preventScroll: true });
 }
 function footWidth() { const v = atZ(), r = readPose(); $('reader').style.setProperty('--bw', Math.round(r.s * RATIO * (small() ? 1 : 2) * v.px - 16) + 'px'); }
@@ -355,7 +360,7 @@ gl.addEventListener('pointermove', e => {
   const dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
   if (mode === 'shelf' && camMin < 0 && down.moved) { camYt = clamp(camYt + dy / view.px, camMin, 0); down.v = dy; wake(); }
   if (mode === 'detail') { hero.yaw += dx * .0085; hero.pitch = clamp(hero.pitch + dy * .006, -1.1, 1.1); hero.vy = dx * .0085; hero.vp = dy * .006; wake(); }
-  if (mode === 'read' && down.moved && !small()) { const X = e.clientX - down.x; if (!down.flip && !down.dead) { const dir = down.right ? 1 : -1; if (Math.sign(-X) === dir && Math.abs(X) > 8) down.flip = startFlip(dir) || (down.dead = true, null); } const f = down.flip; if (f && !f.dead) { const t = clamp(Math.abs(X) / (down.half * 1.5), 0, .985) * (Math.sign(-X) === f.dir ? 1 : 0); f.p = f.dir > 0 ? t : 1 - t; down.v = dx; hero.book.setFlip(clamp(f.p, .002, .998)); wake(); } }
+  if (mode === 'read' && down.moved && !small()) { const X = e.clientX - down.x; if (!down.flip && !down.dead) { const dir = down.right ? 1 : -1; if (Math.sign(-X) === dir && Math.abs(X) > 8) down.flip = startFlip(dir) || (down.dead = true, null); } const f = down.flip; if (f && !f.dead) { const t = clamp(Math.abs(X) / (down.half * 1.5), 0, .985) * (Math.sign(-X) === f.dir ? 1 : 0); down.v = dx; flipTo(f, clamp(f.dir > 0 ? t : 1 - t, .0005, .9995)); wake(); } }
 });
 function up(e) {
   const d = down; down = null; if (!d) return; gl.style.cursor = '';
@@ -375,10 +380,12 @@ addEventListener('keydown', e => {
 
 // ---------- lamps, search, order ----------
 // press the lantern: the shelf lights fade and the globe carries the room; press again to bring them back
-async function switchLamps() { lampsOn = !lampsOn; $('lan').setAttribute('aria-pressed', !lampsOn); const l0 = lan; tween(lampsOn ? 500 : 900, e => { setLantern(lerp(l0, lampsOn ? .5 : 1, e)); }, out); await lampSweep(lampsOn ? 1 : .1, 90, 420); }
+function switchLamps() { lampsOn = !lampsOn; $('lan').setAttribute('aria-pressed', !lampsOn); return lightTo(lampsOn ? 1 : LOW, lampsOn ? .5 : 1, lampsOn ? 1000 : 1150); }
 $('lan').onclick = switchLamps;
-async function lampSweep(to, gap = 170, d = 620) {
-  const u = lampU.uRow.value, from = [...u]; await Promise.all(Array.from({ length: L.rows }, (_, r) => new Promise(ok => setTimeout(ok, RM.matches ? 0 : r * gap)).then(() => tween(d, t => { const fl = to && t < .5 ? .55 + .45 * Math.sin(t * 34 + r) : 1; u[r] = lerp(from[r], to, t) * (t < 1 ? fl : 1); paintBulbs(); }, t => t)))); awake = true;
+// one movement for the whole shelf, shelf after shelf; a new press takes over from wherever the light is now
+function lightTo(rowTo, lanTo, d) {
+  const my = ++lightId, u = lampU.uRow.value, from = [...u], l0 = lan, n = L.rows, s = v => v * v * (3 - 2 * v);
+  return tween(d, t => { if (my !== lightId) return; for (let r = 0; r < n; r++) u[r] = lerp(from[r], rowTo, s(clamp((t - Math.min(r, 4) * .09) / .62, 0, 1))); lan = lerp(l0, lanTo, s(clamp(t / .75, 0, 1))); paintBulbs(); }, t => t);
 }
 let query = ''; const matched = b => match(b, query);
 function search() { query = $('q').value.trim().toLowerCase(); $('qx').hidden = !$('q').value; const any = books.some(matched); for (const b of books) { const m = query && any && matched(b); b.glowT = !query ? 1 : m ? 1.28 : .11; b.pullT = m ? .55 : 0; } dimT = query ? .3 : 1; M.wall.color.setScalar(1); wallT = query ? .3 : 1; if (hov) hov = null; caption(null); if (query && camMin < 0) { const f = books.filter(matched).sort((a, b) => a.slot.r - b.slot.r)[0]; if (f) camYt = clamp(-(f.slot.r - .6) * RH, camMin, 0); } tween(320, e => { const v = lerp(wallV, wallT, e); for (const m of [M.wall, M.wood, M.side, M.led]) m.color.copy(m.userData.c ??= m.color.clone()).multiplyScalar(v); if (e === 1) wallV = wallT; }); domList(); }
@@ -408,6 +415,6 @@ gl.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('The pi
 (async () => {
   await Promise.all(['600 16px "Bodoni Moda"', '16px Oswald', '600 16px Syne', '16px Oranienbaum', '500 16px Geologica', '16px Literata', 'italic 16px Literata', '500 16px Literata'].map(f => document.fonts.load(f).catch(() => { })));
   for (const r of await saved()) books.push(ownBook(r)); for (const b of books) { b.glowT = 1; makeMesh(b); }
-  resize(); relayout(false); caption(null); document.documentElement.dataset.ready = '1'; tween(900, e => setLantern(.5 * e), out); await lampSweep(1);
+  resize(); relayout(false); caption(null); document.documentElement.dataset.ready = '1'; awake = true; await lightTo(1, .5, 1500);
 })();
-if (location.hash === '#test') window.__lamplit = { P, books, pick, openBook, turn, goto, closeBook, putBack, rd, hero, get mode() { return mode; }, renderer, plan: () => plan, L: () => L, cam };
+if (location.hash === '#test') window.__lamplit = { startFlip, flipTo, endFlip, lampU, get lan() { return lan; }, P, books, pick, openBook, turn, goto, closeBook, putBack, rd, hero, get mode() { return mode; }, renderer, plan: () => plan, L: () => L, cam };
