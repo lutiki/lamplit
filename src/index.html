@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lamplit: a lit shelf of books on design, art, philosophy and history</title>
+<meta name="description" content="Take a book off a lamplit shelf, turn it in your hand and read it to the last page. Complete public domain books on design, art, philosophy and history.">
+<meta name="theme-color" content="#110c08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173454'/%3E%3Cpath d='M9 8h14l3 9H6z' fill='%23ffc56b'/%3E%3Cpath d='M15 17h2v8h-2zM10 25h12v2H10z' fill='%23f3dcae'/%3E%3C/svg%3E">
+<style>/*FONTS*/</style>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header id="top"><h1>Lamplit</h1><p id="cap" aria-live="polite"></p></header>
+<main>
+<nav id="list" aria-label="Books on the shelf"></nav>
+<section id="dock" aria-label="Shelf controls">
+  <div class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Title, author, year" aria-label="Find a title, author or year"><button id="qx" hidden aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <fieldset id="sort"><legend class="sr">Arrange by</legend></fieldset>
+  <button id="lan" class="soft" aria-pressed="false" aria-label="Lantern light only"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="8.5"/><circle cx="12" cy="11" r="3.6"/><path d="M8 21.5h8"/></svg></button>
+  <button id="add" class="soft">Add a book</button><input id="file" type="file" accept=".epub,.txt" hidden>
+</section>
+<section id="detail" hidden aria-label="About this book"><h2 id="dt"></h2><p id="da"></p><p id="dq"></p><p id="dm"></p><div class="row"><button id="read" class="main">Read</button><button id="putback" class="soft">Put it back</button><button id="del" class="soft" hidden>Remove from shelf</button></div></section>
+<section id="reader" tabindex="-1" hidden aria-label="Reader">
+  <div class="bar"><button id="rx" class="ic" aria-label="Close the book"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span></span>
+  <button id="bToc" class="ic" aria-label="Contents" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button><button id="bFind" class="ic" aria-label="Find in this book" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button id="bAa" class="ic" aria-label="Text size and light" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 18 8 6l5 12M4.8 14h6.4M15 18l3-7 3 7M16 15.8h4"/></svg></button></div>
+  <button id="prev" class="turn" aria-label="Previous page"></button><button id="next" class="turn" aria-label="Next page"></button>
+  <div id="pToc" class="panel" hidden><ol id="toc"></ol></div>
+  <div id="pFind" class="panel" hidden><input id="fq" type="search" placeholder="Find in this book" aria-label="Find in this book" autocomplete="off"><p id="fn" aria-live="polite"></p><ol id="fr"></ol></div>
+  <div id="pAa" class="panel" hidden><div id="sizes" role="group" aria-label="Text size"></div><label for="light">Light</label><input id="light" type="range" min="0" max="100"><div class="ends"><span>Day</span><span>Night</span></div></div>
+  <div class="foot"><span id="pn"></span><span id="pl"></span></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+</section>
+<article id="plain" hidden></article>
+</main>
+<div id="toast" role="status"></div>
+<div id="drop" hidden>Drop the book on the shelf</div>
+<noscript><p class="nos">Lamplit draws its shelf with JavaScript. Turn it on to open the books.</p></noscript>
+<!--DATA-->
+<script type="module">/*JS*/</script>
+</body>
+</html>

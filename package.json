@@ -1,0 +1,15 @@
+{
+  "name": "lamplit",
+  "private": true,
+  "scripts": { "build": "python3 build.py" },
+  "devDependencies": {
+    "@fontsource-variable/bodoni-moda": "^5",
+    "@fontsource-variable/geologica": "^5",
+    "@fontsource-variable/literata": "^5",
+    "@fontsource-variable/oswald": "^5",
+    "@fontsource-variable/syne": "^5",
+    "@fontsource/oranienbaum": "^5",
+    "esbuild": "^0.25.0",
+    "three": "0.188.0"
+  }
+}

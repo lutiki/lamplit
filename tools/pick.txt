@@ -1,0 +1,54 @@
+20239|The Ten Books on Architecture|Vitruvius|Vitruvius|-15|Design
+35898|The Seven Lamps of Architecture|Ruskin|John Ruskin|1849|Design
+30325|The Elements of Drawing|Ruskin|John Ruskin|1857|Design
+3773|Hopes and Fears for Art|Morris|William Morris|1882|Design
+3053|Signs of Change|Morris|William Morris|1888|Design
+31596|The Art and Craft of Printing|Morris|William Morris|1902|Design
+25290|Line and Form|Crane|Walter Crane|1900|Design
+47967|The Bases of Design|Crane|Walter Crane|1898|Design
+39749|Principles of Decorative Design|Dresser|Christopher Dresser|1873|Design
+40367|The Decoration of Houses|Wharton|Edith Wharton and Ogden Codman|1897|Design
+26054|A Color Notation|Munsell|Albert H. Munsell|1905|Design
+50572|Theory of Colours|Goethe|Johann Wolfgang von Goethe|1810|Design
+26672|Bookbinding, and the Care of Books|Cockerell|Douglas Cockerell|1901|Design
+14264|The Practice and Science of Drawing|Speed|Harold Speed|1913|Design
+20590|Letters and Lettering|Brown|Frank Chouteau Brown|1902|Design
+2398|The Renaissance|Pater|Walter Pater|1873|Art
+25326|Lives of the Painters|Vasari|Giorgio Vasari|1550|Art
+46915|A Treatise on Painting|Leonardo|Leonardo da Vinci|1651|Art
+2176|Seven Discourses on Art|Reynolds|Joshua Reynolds|1778|Art
+54154|Vision and Design|Fry|Roger Fry|1920|Art
+24650|The Gentle Art of Making Enemies|Whistler|James McNeill Whistler|1890|Art
+59799|Art|Rodin|Auguste Rodin|1911|Art
+51459|The Analysis of Beauty|Hogarth|William Hogarth|1753|Art
+769|The Book of Tea|Okakura|Okakura Kakuzo|1906|Art
+19164|Lectures on Art|Ruskin|John Ruskin|1870|Art
+46330|Philosophy of Fine Art|Hegel|G. W. F. Hegel|1835|Art
+2680|Meditations|Aurelius|Marcus Aurelius|180|Philosophy
+1600|Symposium|Plato|Plato|-385|Philosophy
+1656|Apology|Plato|Plato|-399|Philosophy
+1974|Poetics|Aristotle|Aristotle|-335|Philosophy
+45109|The Enchiridion|Epictetus|Epictetus|125|Philosophy
+216|Tao Te Ching|Laozi|Laozi|-400|Philosophy
+24055|The Sayings of Confucius|Confucius|Confucius|-450|Philosophy
+59|Discourse on the Method|Descartes|René Descartes|1637|Philosophy
+3800|Ethics|Spinoza|Baruch Spinoza|1677|Philosophy
+1998|Thus Spake Zarathustra|Nietzsche|Friedrich Nietzsche|1883|Philosophy
+4363|Beyond Good and Evil|Nietzsche|Friedrich Nietzsche|1886|Philosophy
+51356|The Birth of Tragedy|Nietzsche|Friedrich Nietzsche|1872|Philosophy
+205|Walden|Thoreau|Henry David Thoreau|1854|Philosophy
+29433|Nature|Emerson|Ralph Waldo Emerson|1836|Philosophy
+34901|On Liberty|Mill|John Stuart Mill|1859|Philosophy
+26842|The Sense of Beauty|Santayana|George Santayana|1896|Philosophy
+9662|Enquiry Concerning Human Understanding|Hume|David Hume|1748|Philosophy
+14328|The Consolation of Philosophy|Boethius|Boethius|524|Philosophy
+4352|Laughter|Bergson|Henri Bergson|1900|Philosophy
+1232|The Prince|Machiavelli|Niccolò Machiavelli|1532|History
+2130|Utopia|More|Thomas More|1516|Philosophy
+50922|Perpetual Peace|Kant|Immanuel Kant|1795|Philosophy
+44024|The Book of War|Sun Tzu|Sun Tzu and Wu Tzu|-500|History
+7524|Germany and Agricola|Tacitus|Tacitus|98|History
+35461|A Short History of the World|Wells|H. G. Wells|1922|History
+408|The Souls of Black Folk|Du Bois|W. E. B. Du Bois|1903|History
+1091|On Heroes and Hero-Worship|Carlyle|Thomas Carlyle|1841|History
+2131|An Account of Egypt|Herodotus|Herodotus|-430|History
